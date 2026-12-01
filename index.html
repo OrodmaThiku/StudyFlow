@@ -1,0 +1,279 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyFlow</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10111f;color:#f4f3ff;font-family:Arial,sans-serif}
+header{padding:25px;background:#191a2d}
+header h1{color:#a78bfa}
+nav{display:flex;gap:6px;overflow:auto;background:#191a2d;padding:10px}
+button{padding:12px;border:0;border-radius:9px;background:#7954df;color:white;cursor:pointer}
+nav button{background:#292a42}
+main{max-width:850px;margin:auto;padding:18px}
+section{display:none}
+section.active{display:block}
+.card{background:#1c1d31;padding:18px;border-radius:14px;margin:12px 0}
+h2{color:#c4b5fd}
+input,select{width:100%;padding:12px;margin:7px 0;background:#292a42;color:white;border:1px solid #555;border-radius:8px}
+.task,.option{padding:12px;background:#292a42;margin:8px 0;border-radius:8px}
+.option{width:100%;text-align:left}
+.correct{background:#176b46}
+.wrong{background:#8b303b}
+</style>
+</head>
+<body>
+<header>
+<h1>StudyFlow ✨</h1>
+<p>Organize seus estudos e alcance seus objetivos.</p>
+</header>
+<nav>
+<button onclick="show('inicio',this)">Início</button>
+<button onclick="show('tarefas',this)">Tarefas</button>
+<button onclick="show('calendario',this)">Calendário</button>
+<button onclick="show('aprender',this)">Aprender</button>
+<button onclick="show('jogos',this)">Jogos</button>
+</nav>
+<main>
+<section id="inicio" class="active">
+<div class="card">
+<h2>Bem-vindo ao StudyFlow!</h2>
+<p>Seu espaço de organização escolar.</p>
+<h3 id="progress">0 tarefas concluídas</h3>
+<div style="height:10px;background:#333;border-radius:10px">
+<div id="bar" style="height:10px;width:0%;background:#a78bfa"></div>
+</div>
+</div>
+<div class="card">
+<h2>📚 Dica de estudo</h2>
+<p id="tip">Estude 25 minutos e descanse 5 minutos.</p>
+<button onclick="newTip()">Outra dica</button>
+</div>
+<div class="card">
+<h2>Próximas tarefas</h2>
+<div id="upcoming"></div>
+</div>
+</section>
+<section id="tarefas">
+<div class="card">
+<h2>Minhas tarefas</h2>
+<input id="taskName" placeholder="Nome da atividade">
+<input id="taskDate" type="date">
+<select id="taskType">
+<option>Estudo</option><option>Prova</option>
+<option>Trabalho</option><option>Entrega</option>
+<option>Revisão</option>
+</select>
+<button onclick="addTask()">Adicionar tarefa</button>
+</div>
+<div class="card">
+<h2>Lista de atividades</h2>
+<div id="taskList"></div>
+</div>
+</section>
+<section id="calendario">
+<div class="card">
+<h2>Calendário escolar</h2>
+<input type="date" id="calendarDate" onchange="filterDate()">
+<div id="dateTasks"></div>
+</div>
+</section>
+<section id="aprender">
+<div class="card">
+<h2>Central de aprendizagem</h2>
+<input id="subject" placeholder="Digite um assunto">
+<button onclick="study()">Estudar assunto</button>
+<div id="studyResult"></div>
+</div>
+<div class="card">
+<h2>Dicas</h2>
+<ul>
+<li>Faça resumos com suas palavras.</li>
+<li>Resolva exercícios.</li>
+<li>Revise regularmente.</li>
+<li>Evite distrações.</li>
+</ul>
+</div>
+</section>
+<section id="jogos">
+<div class="card">
+<h2>🎮 Quiz: Revolução Industrial</h2>
+<p>10 questões com dificuldade progressiva.</p>
+<button onclick="startQuiz()">Começar quiz</button>
+<div id="quiz"></div>
+</div>
+</section>
+</main>
+
+<script>
+let tasks=JSON.parse(localStorage.getItem("studyTasks")||"[]");
+
+function show(id,btn){
+document.querySelectorAll("main section").forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+document.querySelectorAll("nav button").forEach(b=>b.style.background="#292a42");
+btn.style.background="#7954df";
+}
+
+function save(){
+localStorage.setItem("studyTasks",JSON.stringify(tasks));
+render();
+}
+
+function addTask(){
+let name=document.getElementById("taskName").value.trim();
+let date=document.getElementById("taskDate").value;
+let type=document.getElementById("taskType").value;
+if(!name){alert("Digite o nome da atividade!");return}
+tasks.push({name,date,type,done:false});
+document.getElementById("taskName").value="";
+save();
+}
+
+function render(){
+let list=document.getElementById("taskList");
+list.innerHTML="";
+if(!tasks.length)list.textContent="Nenhuma tarefa cadastrada.";
+tasks.forEach((t,i)=>{
+let div=document.createElement("div");
+div.className="task";
+let check=document.createElement("input");
+check.type="checkbox";
+check.checked=t.done;
+check.onchange=()=>{tasks[i].done=check.checked;save()};
+let span=document.createElement("span");
+span.textContent=t.name+" — "+t.type+" "+t.date;
+let del=document.createElement("button");
+del.textContent="Excluir";
+del.onclick=()=>{tasks.splice(i,1);save()};
+div.append(check,span,del);
+list.appendChild(div);
+});
+let done=tasks.filter(t=>t.done).length;
+let percent=tasks.length?Math.round(done/tasks.length*100):0;
+document.getElementById("progress").textContent=done+" de "+tasks.length+" tarefas concluídas";
+document.getElementById("bar").style.width=percent+"%";
+let up=document.getElementById("upcoming");
+up.innerHTML="";
+tasks.filter(t=>!t.done).slice(0,5).forEach(t=>{
+let p=document.createElement("p");
+p.textContent="📌 "+t.name+" "+t.date;
+up.appendChild(p);
+});
+}
+
+function filterDate(){
+let date=document.getElementById("calendarDate").value;
+let found=tasks.filter(t=>t.date===date);
+let el=document.getElementById("dateTasks");
+el.innerHTML="";
+if(!found.length){el.textContent="Nenhuma atividade nesta data.";return}
+found.forEach(t=>{
+let p=document.createElement("p");
+p.textContent=t.name+" — "+t.type;
+el.appendChild(p);
+});
+}
+
+let tips=[
+"Estude 25 minutos e descanse 5 minutos.",
+"Faça exercícios depois de ler a matéria.",
+"Explique o conteúdo em voz alta.",
+"Revise suas anotações regularmente.",
+"Deixe o celular longe durante os estudos.",
+"Divida assuntos grandes em pequenas partes."
+];
+
+function newTip(){
+document.getElementById("tip").textContent=tips[Math.floor(Math.random()*tips.length)];
+}
+
+function study(){
+let s=document.getElementById("subject").value.trim();
+if(!s){alert("Digite um assunto!");return}
+let result=document.getElementById("studyResult");
+result.innerHTML="";
+let h=document.createElement("h3");
+h.textContent="Plano para estudar: "+s;
+result.appendChild(h);
+[
+"1. Leia uma explicação sobre o assunto.",
+"2. Anote os conceitos mais importantes.",
+"3. Faça um resumo com suas palavras.",
+"4. Resolva exercícios e revise o conteúdo."
+].forEach(t=>{
+let p=document.createElement("p");
+p.textContent=t;
+result.appendChild(p);
+});
+}
+
+const questions=[
+{q:"Em qual país começou a Primeira Revolução Industrial?",a:["França","Alemanha","Inglaterra","Itália"],c:2,e:"A Revolução Industrial começou na Inglaterra, no século XVIII."},
+{q:"Qual fonte de energia foi fundamental nas primeiras máquinas?",a:["Carvão mineral","Energia solar","Urânio","Gás natural"],c:0,e:"O carvão mineral alimentava as máquinas a vapor."},
+{q:"Qual invenção simboliza a Primeira Revolução Industrial?",a:["Telefone","Avião","Computador","Máquina a vapor"],c:3,e:"A máquina a vapor transformou a produção e os transportes."},
+{q:"Qual setor foi um dos pioneiros na mecanização?",a:["Informática","Indústria têxtil","Automobilístico","Aeronáutico"],c:1,e:"A produção de tecidos foi uma das primeiras a ser mecanizada."},
+{q:"Qual transformação social ocorreu com a industrialização?",a:["Fim das cidades","Desaparecimento do comércio","Crescimento do proletariado urbano","Fim do trabalho assalariado"],c:2,e:"Muitos trabalhadores passaram a viver nas cidades e trabalhar nas fábricas."},
+{q:"O que caracterizava o sistema fabril?",a:["Produção somente artesanal","Produção concentrada em fábricas com máquinas","Trabalho exclusivamente rural","Ausência de divisão do trabalho"],c:1,e:"As fábricas reuniam trabalhadores e máquinas em um mesmo espaço."},
+{q:"Qual era uma condição frequente nas primeiras fábricas?",a:["Jornadas curtas","Salários sempre elevados","Trabalho infantil e longas jornadas","Férias remuneradas"],c:2,e:"Eram comuns jornadas extensas, baixos salários e trabalho infantil."},
+{q:"Quais elementos marcaram a Segunda Revolução Industrial?",a:["Carvão e artesanato","Moinhos e madeira","Somente energia hidráulica","Eletricidade, petróleo e aço"],c:3,e:"Essas novas fontes e materiais impulsionaram a indústria."},
+{q:"Por que as cidades cresceram durante a industrialização?",a:["As fábricas atraíam trabalhadores em busca de emprego","As pessoas deixaram de trabalhar","As cidades proibiram o comércio","A agricultura desapareceu"],c:0,e:"A oferta de empregos industriais estimulou o êxodo rural."},
+{q:"Qual contradição marcou a industrialização?",a:["Fim de toda desigualdade","Ausência de crescimento econômico","Fim dos conflitos sociais","Expansão capitalista junto à exploração do trabalho"],c:3,e:"A produção e a riqueza cresceram, mas também persistiram exploração e desigualdade."}
+];
+
+let qi=0,score=0,answered=false;
+
+function startQuiz(){
+qi=0;score=0;answered=false;
+showQuiz();
+}
+
+function showQuiz(){
+let el=document.getElementById("quiz");
+if(qi>=questions.length){
+el.innerHTML="<h3>Quiz finalizado!</h3><h2>"+score+" de 10 acertos</h2><p>"+(score>=8?"Excelente resultado!":score>=5?"Bom trabalho! Continue revisando.":"Revise o conteúdo e tente novamente.")+"</p><button onclick='startQuiz()'>Refazer quiz</button>";
+return;
+}
+let q=questions[qi];
+el.innerHTML="<h3>Questão "+(qi+1)+" de 10</h3><p>"+q.q+"</p>";
+q.a.forEach((a,i)=>{
+let b=document.createElement("button");
+b.className="option";
+b.textContent=String.fromCharCode(65+i)+") "+a;
+b.onclick=()=>answer(i);
+el.appendChild(b);
+});
+}
+
+function answer(i){
+if(answered)return;
+answered=true;
+let q=questions[qi];
+let buttons=document.querySelectorAll("#quiz .option");
+buttons.forEach((b,j)=>{
+b.disabled=true;
+if(j===q.c)b.classList.add("correct");
+if(j===i&&i!==q.c)b.classList.add("wrong");
+});
+if(i===q.c)score++;
+let feedback=document.createElement("div");
+feedback.className="card";
+let h=document.createElement("h3");
+h.textContent=i===q.c?"Resposta correta!":"Resposta incorreta.";
+let p=document.createElement("p");
+p.textContent=q.e;
+feedback.append(h,p);
+document.getElementById("quiz").appendChild(feedback);
+let next=document.createElement("button");
+next.textContent=qi===9?"Ver resultado":"Próxima questão";
+next.onclick=()=>{qi++;answered=false;showQuiz()};
+document.getElementById("quiz").appendChild(next);
+}
+
+render();
+</script>
+</body>
+</html>
